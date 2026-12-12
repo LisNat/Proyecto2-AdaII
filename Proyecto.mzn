@@ -12,56 +12,45 @@
 include "globals.mzn";
 
 % --- 1. Parametros de entrada ---
-
-int: n; %Total de personas en sociedad
-int: m; %Número de opiniones posibles
-array [1..m] of int: p; %Número de personas con opinion inicial i
-array [1..m] of 0.0..1.0: v; %Valor real de la opinón i
-array [1..m] of float: ce; %Costo adicional de mover a persona a opinión vacía
-array[1..m, 1..m] of float: costo; %Costo de mover persona de opinión i a opinión j
-float: ct; %Máximo costo permitido
-int: MaxMovs; %Número máximo de movimientos permitidos
+int: n; % Total de personas en sociedad
+int: m; % Número de opiniones posibles
+array [1..m] of int: p; % Número de personas con opinion inicial i
+array [1..m] of 0.0..1.0: v; % Valor real de la opinión i
+array [1..m] of float: ce; % Costo adicional de mover a persona a opinión vacía
+array[1..m, 1..m] of float: costo; % Costo de mover persona de opinión i a opinión j
+float: ct; % Máximo costo permitido
+int: MaxMovs; % Número máximo de movimientos permitidos
 
 % --- 1.1 Constantes derivadas ---
-int: r = floor((n + 1) div 2); %Posición de la persona del medio
+int: r = (n + 1) div 2; % Posición de la persona del medio (mediana inferior)
 
 % --- 2. Validacion de parametros ---
 constraint assert(n >= 1,
     "Error de entrada: el numero de personas en sociedad debe ser al menos 1.");
-    
 constraint assert(m >= 1,
     "Error de entrada: el numero de opiniones debe ser al menos 1.");
-
 constraint assert(sum(p) == n,
     "Error de entrada: Todas las personas deben tener una opinión inicial.");
- 
-constraint assert(forall(c in ce)(c >= 0),
-    "Error de entrada: Todos los costo extras deben mayor o igual a 0");
-    
-constraint assert(forall(c in costo)(c >= 0),
-    "Error de entrada: Todos los costo deben mayor o igual a 0");
- 
-constraint assert(forall(i in 1..m, j in 1..m where i == j)(costo[i, j] == 0),
-    "Error de entrada: El costo de mover de la misma opión debe siempre ser 0");
-
-constraint assert(ct >= 0,
-    "Error de entrada: El costo máximo permitido debe ser al menos 0");
-    
+constraint assert(forall(c in ce)(c >= 0.0),
+    "Error de entrada: Todos los costo extras deben ser mayor o igual a 0.");
+constraint assert(forall(c in costo)(c >= 0.0),
+    "Error de entrada: Todos los costo deben ser mayor o igual a 0.");
+constraint assert(forall(i in 1..m)(costo[i, i] == 0.0),
+    "Error de entrada: El costo de mover de la misma opinión debe siempre ser 0.");
+constraint assert(ct >= 0.0,
+    "Error de entrada: El costo máximo permitido debe ser al menos 0.");
 constraint assert(MaxMovs >= 0,
     "Error de entrada: el numero máximo de movimientos debe ser al menos 0.");
 
-
 % --- 3. Variables de decision y dominios ---
-array[1..m, 1..m] of var 0..n: x; %Número de personas a trasladar de la opinión i a la opinión j
-
+array[1..m, 1..m] of var 0..n: x; % Personas a trasladar de opinión i a j
 
 % --- 3.1 Variables derivadas ---
-array[1..m] of var 0..n: q; %Número de personas en la opinión i en la distribución final
-var 0.0..ct: CostoTotal; %Costo total de la estrategia de todos los movimientos
-array[0..m] of var 0..n: S; %Variable acumulativa de q
-array[1..m] of var 0..1: y; %Variable auxiliar para cálculo de mediana
-var min(v)..max(v): median; %Opinión mediana de la población
-
+array[1..m] of var 0..n: q; % Personas en opinión i en la distribución final
+var 0.0..ct: CostoTotal; % Costo total de la estrategia de todos los movimientos
+array[0..m] of var 0..n: S; % Variable acumulativa de q
+array[1..m] of var bool: y; % Variable booleana auxiliar para cálculo de mediana
+var float: median; % Opinión mediana de la población
 
 % Definición de la nueva distribución q
 constraint forall(j in 1..m)(
@@ -69,56 +58,65 @@ constraint forall(j in 1..m)(
 );
 
 % Definición de costo total
-constraint CostoTotal = sum(i in 1..m, j in 1..m)(x[i,j]*costo[i,j]*(1+(p[i]/n))) + sum(i in 1..m, j in 1..m where p[j] == 0)(ce[j]*x[i,j]); 
+constraint CostoTotal = sum(i in 1..m, j in 1..m where i != j)(
+  int2float(x[i,j]) * costo[i,j] * (1.0 + (int2float(p[i]) / int2float(n)))
+) + sum(i in 1..m, j in 1..m where i != j /\ p[j] == 0)(
+  ce[j] * int2float(x[i,j])
+);
 
 % Definición iterativa de S
 constraint S[0] = 0;
 constraint forall(i in 1..m)(S[i] = S[i-1] + q[i]);
 
 % Unicidad de opinión de la persona r
-constraint sum(i in 1..m)(y[i]) = 1;
+constraint sum(i in 1..m)(bool2int(y[i])) = 1;
 
-% Restricciones de borde big M
+% Restricciones de borde Big-M
 constraint forall(i in 1..m)(
-  S[i] >= r - n * (1 - y[i]) /\
-  S[i-1] <= r - 1 + n * (1 - y[i])
+  S[i] >= r - n * (1 - bool2int(y[i])) /\
+  S[i-1] <= r - 1 + n * (1 - bool2int(y[i]))
 );
 
-% Valor de la mediana 
-constraint median = sum(i in 1..m)(v[i] * y[i]);
+% Valor de la mediana
+constraint median = sum(i in 1..m)(v[i] * int2float(bool2int(y[i])));
 
-% --- 3.2 Función objetivo ---
-var float: pol;
+% --- 3.2 Variables de linealización y Función objetivo ---
+array[1..m, 1..m] of var 0..n: w; % Linealización entera: w[i,k] = q[i] * y[k]
+var 0.0..int2float(n): pol;
 
-% Valor de la función objetivo: Polarización de la población
-constraint pol = sum(i in 1..m)(q[i]*abs(v[i]-median));
+% Restricciones de linealización
+constraint forall(i in 1..m, k in 1..m)(
+  w[i,k] <= n * bool2int(y[k]) /\
+  w[i,k] <= q[i] /\
+  w[i,k] >= q[i] - n * (1 - bool2int(y[k]))
+);
 
+% Valor de la función objetivo linealizada
+constraint pol = sum(i in 1..m, k in 1..m)(abs(v[i] - v[k]) * int2float(w[i,k]));
 
 % --- 4. Restricciones principales ---
 
 % No es posible mover más personas desde i que la población inicial de opinión i
 constraint forall(i in 1..m)(
-  sum(j in 1..m)(x[i,j]) <= p[i] 
+  sum(j in 1..m)(x[i,j]) <= p[i]
 );
 
-% El costo total de la solución no puede sobrepasar el prespuesto máximo
+% El costo total de la solución no puede sobrepasar el presupuesto máximo
 constraint CostoTotal <= ct;
 
 % Número máximo de movimientos
-constraint sum(i in 1..m, j in 1..m where i != j)(x[i,j]*abs(j-i)) <= MaxMovs;
-
-% No negatividad
-constraint forall(i in 1..m, j in 1..m)(x[i,j] >= 0); 
-
+constraint sum(i in 1..m, j in 1..m where i != j)(x[i,j] * abs(j - i)) <= MaxMovs;
 
 % --- 4.1 Restricciones redundantes ---
 
 % Relevancia de movimientos
-constraint forall(i in 1..m, j in 1..m where i == j)(x[i,j] = 0);
-
+constraint forall(i in 1..m)(x[i,i] = 0);
 
 % --- 5. Estrategia de solución ---
-solve :: int_search(x, input_order, indomain_min, complete) minimize pol;
+solve :: seq_search([
+  bool_search(y, input_order, indomain_max, complete),
+  int_search(x, first_fail, indomain_min, complete)
+]) minimize pol;
 
 % --- 6. Salida ---
 output [
@@ -152,8 +150,3 @@ output [
     ""
   endif
 ];
-
-
-
-
-
