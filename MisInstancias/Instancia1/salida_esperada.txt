@@ -1,0 +1,15 @@
+Valor optimo (Polarizacion final): 0.0000
+
+=== RESULTADOS MINPOL ===
+Polarizacion final: 0.0000
+Mediana final:      0.9000
+Costo total:        28.00 / 40.00
+Movimientos usados: 8 / 15
+
+--- Distribucion final (q) ---
+Opinion 1 (v=0.10): 4 -> 0
+Opinion 2 (v=0.50): 0 -> 0
+Opinion 3 (v=0.90): 6 -> 10
+
+--- Movimientos realizados (x[i,j] > 0) ---
+  De opinion 1 a 3: 4 personas
