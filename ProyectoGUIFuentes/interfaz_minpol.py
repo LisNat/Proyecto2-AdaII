@@ -3,6 +3,7 @@ from tkinter import filedialog, messagebox, scrolledtext
 import subprocess
 import os
 import shutil
+import threading
 
 class MinPolGUI:
     def __init__(self, root):
@@ -43,11 +44,11 @@ class MinPolGUI:
         tk.OptionMenu(frame_top, self.solver_var, "highs", "coin-bc", "gecode").pack(side=tk.LEFT)
 
         # Botón principal exigido por el enunciado
-        btn_ejecutar = tk.Button(
+        self.btn_ejecutar = tk.Button(
             frame_top, text="▶ Generar DZN y Ejecutar Modelo", command=self.ejecutar_modelo,
             font=("Segoe UI", 10, "bold"), bg="#2f855a", fg="white", padx=15, pady=5
         )
-        btn_ejecutar.pack(side=tk.RIGHT, padx=5)
+        self.btn_ejecutar.pack(side=tk.RIGHT, padx=5)
 
         # Contenedor principal dividido en Entrada (.mpl) y Salida (Resultados)
         frame_main = tk.Frame(root, bg="#f4f6f9")
@@ -151,22 +152,38 @@ class MinPolGUI:
 
         self.txt_salida.delete("1.0", tk.END)
         self.txt_salida.insert(tk.END, f"Archivo 'DatosProyecto.dzn' creado.\nEjecutando solver {self.solver_var.get()}...\n\n")
-        self.root.update()
+        self.btn_ejecutar.config(state=tk.DISABLED)
 
+        solver = self.solver_var.get()
+        threading.Thread(
+            target=self._ejecutar_en_hilo,
+            args=(solver, ruta_mzn, ruta_dzn),
+            daemon=True
+        ).start()
+
+    def _ejecutar_en_hilo(self, solver, ruta_mzn, ruta_dzn):
         try:
             res = subprocess.run(
-                [self.ruta_minizinc, "--solver", self.solver_var.get(), ruta_mzn, ruta_dzn],
+                [self.ruta_minizinc, "--solver", solver, ruta_mzn, ruta_dzn],
                 capture_output=True, text=True
             )
-            if res.returncode != 0 and not res.stdout.strip():
-                self.txt_salida.insert(tk.END, "ERROR DE EJECUCIÓN:\n" + res.stderr)
-            else:
-                # Mostrar la solución óptima (último bloque antes de ==========)
-                bloques = res.stdout.split("----------")
-                solucion_final = bloques[-2].strip() if len(bloques) >= 2 else res.stdout.strip()
-                self.txt_salida.insert(tk.END, solucion_final + "\n\n(Archivo DatosProyecto.dzn guardado correctamente)")
+            self.root.after(0, self._mostrar_resultado, res, None)
         except Exception as e:
-            messagebox.showerror("Error al ejecutar MiniZinc", str(e))
+            self.root.after(0, self._mostrar_resultado, None, e)
+
+    def _mostrar_resultado(self, res, error):
+        self.btn_ejecutar.config(state=tk.NORMAL)
+        if error is not None:
+            messagebox.showerror("Error al ejecutar MiniZinc", str(error))
+            return
+
+        if res.returncode != 0 and not res.stdout.strip():
+            self.txt_salida.insert(tk.END, "ERROR DE EJECUCIÓN:\n" + res.stderr)
+        else:
+            # Mostrar la solución óptima (último bloque antes de ==========)
+            bloques = res.stdout.split("----------")
+            solucion_final = bloques[-2].strip() if len(bloques) >= 2 else res.stdout.strip()
+            self.txt_salida.insert(tk.END, solucion_final + "\n\n(Archivo DatosProyecto.dzn guardado correctamente)")
 
 if __name__ == "__main__":
     root = tk.Tk()
