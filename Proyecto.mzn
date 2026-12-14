@@ -113,6 +113,10 @@ constraint sum(i in 1..m, j in 1..m where i != j)(x[i,j] * abs(j - i)) <= MaxMov
 % Relevancia de movimientos
 constraint forall(i in 1..m)(x[i,i] = 0);
 
+% Minimización de movimientos redundantes
+constraint forall(i in 1..m-1, j in i+1..m)(
+  x[i,j] = 0 \/ x[j,i] = 0
+);
 % --- 5. Estrategia de solución ---
 solve :: seq_search([
   bool_search(y, input_order, indomain_max, complete),
