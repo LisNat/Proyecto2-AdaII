@@ -41,6 +41,8 @@ constraint assert(ct >= 0.0,
     "Error de entrada: El costo máximo permitido debe ser al menos 0.");
 constraint assert(MaxMovs >= 0,
     "Error de entrada: el numero máximo de movimientos debe ser al menos 0.");
+constraint assert(forall(i in 1..m-1)(v[i] <= v[i+1]),
+    "Error de entrada: los valores de opinion v deben estar ordenados de menor a mayor.");
 
 % --- 3. Variables de decision y dominios ---
 array[1..m, 1..m] of var 0..n: x; % Personas a trasladar de opinión i a j
@@ -149,4 +151,19 @@ output [
   else
     ""
   endif
+] ++
+[
+  "\n--- Verificacion de restricciones ---\n",
+  "  Poblacion conservada (sum(q) == n): ",
+    if sum(i in 1..m)(fix(q[i])) == n then "[OK] (" ++ show(sum(i in 1..m)(fix(q[i]))) ++ " == " ++ show(n) ++ ")\n" else "[FALLA]\n" endif,
+  "  Disponibilidad por opinion (sum x[i,j] <= p[i]): ",
+    if forall(i in 1..m)(sum(j in 1..m)(fix(x[i,j])) <= p[i]) then "[OK]\n" else "[FALLA]\n" endif,
+  "  Presupuesto (CostoTotal <= ct): ",
+    if fix(CostoTotal) <= ct + 1e-6 then "[OK] (" ++ show_float(0, 2, CostoTotal) ++ " <= " ++ show_float(0, 2, ct) ++ ")\n" else "[FALLA]\n" endif,
+  "  Limite de movimientos (<= MaxMovs): ",
+    if sum(i in 1..m, j in 1..m where i != j)(fix(x[i,j]) * abs(j - i)) <= MaxMovs then
+      "[OK] (" ++ show(sum(i in 1..m, j in 1..m where i != j)(fix(x[i,j]) * abs(j - i))) ++ " <= " ++ show(MaxMovs) ++ ")\n"
+    else
+      "[FALLA]\n"
+    endif
 ];
