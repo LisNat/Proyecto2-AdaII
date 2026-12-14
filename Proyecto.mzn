@@ -50,7 +50,8 @@ array[1..m] of var 0..n: q; % Personas en opinión i en la distribución final
 var 0.0..ct: CostoTotal; % Costo total de la estrategia de todos los movimientos
 array[0..m] of var 0..n: S; % Variable acumulativa de q
 array[1..m] of var bool: y; % Variable booleana auxiliar para cálculo de mediana
-var float: median; % Opinión mediana de la población
+array[1..m, 1..m] of var 0..n: w; % Linealización entera: w[i,k] = q[i] * y[k]
+var 0.0..int2float(n): pol; %Función objetivo 
 
 % Definición de la nueva distribución q
 constraint forall(j in 1..m)(
@@ -77,12 +78,8 @@ constraint forall(i in 1..m)(
   S[i-1] <= r - 1 + n * (1 - bool2int(y[i]))
 );
 
-% Valor de la mediana
-constraint median = sum(i in 1..m)(v[i] * int2float(bool2int(y[i])));
 
 % --- 3.2 Variables de linealización y Función objetivo ---
-array[1..m, 1..m] of var 0..n: w; % Linealización entera: w[i,k] = q[i] * y[k]
-var 0.0..int2float(n): pol;
 
 % Restricciones de linealización
 constraint forall(i in 1..m, k in 1..m)(
