@@ -52,6 +52,7 @@ array[0..m] of var 0..n: S; % Variable acumulativa de q
 array[1..m] of var bool: y; % Variable booleana auxiliar para cálculo de mediana
 array[1..m, 1..m] of var 0..n: w; % Linealización entera: w[i,k] = q[i] * y[k]
 var 0.0..int2float(n): pol; %Función objetivo 
+var float: median; % Opinión mediana de la población
 
 % Definición de la nueva distribución q
 constraint forall(j in 1..m)(
@@ -77,6 +78,9 @@ constraint forall(i in 1..m)(
   S[i] >= r - n * (1 - bool2int(y[i])) /\
   S[i-1] <= r - 1 + n * (1 - bool2int(y[i]))
 );
+
+% Valor de la mediana
+constraint median = sum(i in 1..m)(v[i] * int2float(bool2int(y[i])));
 
 
 % --- 3.2 Variables de linealización y Función objetivo ---
