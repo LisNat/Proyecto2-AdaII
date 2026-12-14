@@ -52,6 +52,8 @@ array[1..m] of var 0..n: q; % Personas en opinión i en la distribución final
 var 0.0..ct: CostoTotal; % Costo total de la estrategia de todos los movimientos
 array[0..m] of var 0..n: S; % Variable acumulativa de q
 array[1..m] of var bool: y; % Variable booleana auxiliar para cálculo de mediana
+array[1..m, 1..m] of var 0..n: w; % Linealización entera: w[i,k] = q[i] * y[k]
+var 0.0..int2float(n): pol; %Función objetivo 
 var float: median; % Opinión mediana de la población
 
 % Definición de la nueva distribución q
@@ -82,9 +84,8 @@ constraint forall(i in 1..m)(
 % Valor de la mediana
 constraint median = sum(i in 1..m)(v[i] * int2float(bool2int(y[i])));
 
+
 % --- 3.2 Variables de linealización y Función objetivo ---
-array[1..m, 1..m] of var 0..n: w; % Linealización entera: w[i,k] = q[i] * y[k]
-var 0.0..int2float(n): pol;
 
 % Restricciones de linealización
 constraint forall(i in 1..m, k in 1..m)(
@@ -114,6 +115,10 @@ constraint sum(i in 1..m, j in 1..m where i != j)(x[i,j] * abs(j - i)) <= MaxMov
 % Relevancia de movimientos
 constraint forall(i in 1..m)(x[i,i] = 0);
 
+% Minimización de movimientos redundantes
+constraint forall(i in 1..m-1, j in i+1..m)(
+  x[i,j] = 0 \/ x[j,i] = 0
+);
 % --- 5. Estrategia de solución ---
 solve :: seq_search([
   bool_search(y, input_order, indomain_max, complete),

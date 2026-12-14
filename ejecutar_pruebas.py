@@ -12,15 +12,17 @@ esperados = [
     24.175, 31.135, 3.822, 29.902, 24.775, 30.748, 25.021, 14.683, 29.999, 0.0
 ]
 
-modelo = "Proyecto.mzn"
-carpeta_datos = "DatosProyecto"
 solver = "highs"
 
 print(f"{'Instancia':<15} | {'Esperado':<10} | {'Obtenido':<10} | {'Tiempo (s)':<10} | {'Estado'}")
 print("-" * 65)
 
 for i in range(1, 31):
+    base = os.path.dirname(os.path.abspath(__file__))
+    carpeta_datos = os.path.join(base, "DatosProyecto")
     archivo_dzn = os.path.join(carpeta_datos, f"MinPol{i}.dzn")
+    modelo = os.path.join(base, "Proyecto.mzn")
+
     esp = esperados[i - 1]
     
     # Normalizar nombres si el archivo usa 'c =' o 'maxM ='
