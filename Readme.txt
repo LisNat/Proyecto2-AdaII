@@ -33,8 +33,8 @@ Integrantes del grupo:
 
 - DatosProyecto/:
   Directorio que contiene las instancias de prueba suministradas en el curso
-  en formato .dzn (MinPol1.dzn a MinPol30.dzn) utilizadas para validar el
-  modelo.
+  en formato .dzn: MinPol1.dzn a MinPol30.dzn (utilizadas para validar el
+  modelo) y Prueba31.dzn (instancia de mayor tamaño, n = 1000 y m = 20).
 
 - ProyectoGUIFuentes/:
   Directorio con el código fuente de la aplicación de escritorio desarrollada
@@ -45,6 +45,11 @@ Integrantes del grupo:
   Directorio organizado en 5 subcarpetas (Instancia1 a Instancia5) que contienen
   las 5 instancias diseñadas por el grupo en formato .mpl junto con sus
   respectivos resultados esperados.
+
+- ejecutar_pruebas.py:
+  Script de Python que ejecuta el modelo sobre las 30 instancias del curso
+  (DatosProyecto/MinPol1.dzn a MinPol30.dzn), compara la polarización obtenida
+  con la esperada (tolerancia 0.002) e imprime una tabla con los tiempos.
 
 ================================================================================
 2. REQUISITOS DEL SISTEMA
